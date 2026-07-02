@@ -1,0 +1,15 @@
+names:
+- cable
+- plastic
+- metal
+- wood
+- cardboard
+- paper
+- key
+- watch
+- phone
+- other
+nc: 10
+path: /home/khawla/cleaning_robot_ws/ai_data/waste_dataset
+train: images/train
+val: images/val

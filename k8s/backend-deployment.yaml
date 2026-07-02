@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robot-backend
+  namespace: leoni-robot
+  labels:
+    app: robot-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: robot-backend
+  template:
+    metadata:
+      labels:
+        app: robot-backend
+    spec:
+      containers:
+        - name: backend
+          image: cleaningrobot/backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_PATH
+              value: /data/robot.db
+            - name: MQTT_BROKER
+              value: mqtt-service
+            - name: MQTT_PORT
+              value: "1883"
+          volumeMounts:
+            - name: robot-data
+              mountPath: /data
+            - name: robot-logs
+              mountPath: /logs
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /api/metrics
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+      volumes:
+        - name: robot-data
+          persistentVolumeClaim:
+            claimName: robot-data-pvc
+        - name: robot-logs
+          persistentVolumeClaim:
+            claimName: robot-logs-pvc

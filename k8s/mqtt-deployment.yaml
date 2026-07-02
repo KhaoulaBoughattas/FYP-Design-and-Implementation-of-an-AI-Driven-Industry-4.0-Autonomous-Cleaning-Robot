@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robot-mqtt
+  namespace: leoni-robot
+  labels:
+    app: robot-mqtt
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: robot-mqtt
+  template:
+    metadata:
+      labels:
+        app: robot-mqtt
+    spec:
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2.0
+          ports:
+            - containerPort: 1883
+            - containerPort: 9001
+          volumeMounts:
+            - name: mosquitto-config
+              mountPath: /mosquitto/config
+      volumes:
+        - name: mosquitto-config
+          configMap:
+            name: mosquitto-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mosquitto-config
+  namespace: leoni-robot
+data:
+  mosquitto.conf: |
+    listener 1883
+    listener 9001
+    protocol websockets
+    allow_anonymous true
+    log_type all
+    log_dest stdout

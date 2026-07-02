@@ -1,0 +1,187 @@
+{
+  "dashboard": {
+    "title": "Leoni Robot — Industry 4.0 Dashboard",
+    "tags": ["robot", "leoni", "industry4"],
+    "refresh": "5s",
+    "time": {"from": "now-1h", "to": "now"},
+    "panels": [
+      {
+        "id": 1, "type": "gauge",
+        "title": "🔋 Batterie",
+        "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {
+          "defaults": {
+            "min": 0, "max": 100, "unit": "percent",
+            "thresholds": {"steps": [
+              {"color": "red",    "value": 0},
+              {"color": "yellow", "value": 20},
+              {"color": "green",  "value": 50}
+            ]}
+          }
+        },
+        "targets": [{"rawSql":
+          "SELECT battery FROM robot_metrics ORDER BY timestamp DESC LIMIT 1",
+          "format": "table"}]
+      },
+      {
+        "id": 2, "type": "gauge",
+        "title": "🗺️ Couverture",
+        "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {
+          "defaults": {
+            "min": 0, "max": 100, "unit": "percent",
+            "thresholds": {"steps": [
+              {"color": "red",    "value": 0},
+              {"color": "yellow", "value": 50},
+              {"color": "green",  "value": 80}
+            ]}
+          }
+        },
+        "targets": [{"rawSql":
+          "SELECT MAX(coverage_pct) FROM robot_metrics WHERE timestamp > strftime('%s','now')-3600",
+          "format": "table"}]
+      },
+      {
+        "id": 3, "type": "stat",
+        "title": "🎯 Mission",
+        "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT mission FROM robot_metrics ORDER BY timestamp DESC LIMIT 1",
+          "format": "table"}]
+      },
+      {
+        "id": 4, "type": "stat",
+        "title": "📏 Distance totale",
+        "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {"defaults": {"unit": "lengthm"}},
+        "targets": [{"rawSql":
+          "SELECT MAX(distance) FROM robot_metrics WHERE timestamp > strftime('%s','now')-3600",
+          "format": "table"}]
+      },
+      {
+        "id": 5, "type": "stat",
+        "title": "🗑️ Déchets détectés",
+        "gridPos": {"x": 16, "y": 0, "w": 4, "h": 4},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT COUNT(*) FROM waste_detections WHERE timestamp > strftime('%s','now')-3600",
+          "format": "table"}]
+      },
+      {
+        "id": 6, "type": "stat",
+        "title": "🚨 Alertes actives",
+        "gridPos": {"x": 20, "y": 0, "w": 4, "h": 4},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {
+          "defaults": {"thresholds": {"steps": [
+            {"color": "green", "value": 0},
+            {"color": "red",   "value": 1}
+          ]}}
+        },
+        "targets": [{"rawSql":
+          "SELECT COUNT(*) FROM safety_events WHERE resolved=0 AND timestamp > strftime('%s','now')-3600",
+          "format": "table"}]
+      },
+      {
+        "id": 7, "type": "timeseries",
+        "title": "🔋 Batterie — Historique",
+        "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent", "min": 0, "max": 100,
+            "color": {"mode": "fixed", "fixedColor": "green"}
+          }
+        },
+        "targets": [{"rawSql":
+          "SELECT timestamp*1000 as time, battery as 'Batterie %' FROM robot_metrics WHERE $__timeFilter(timestamp) ORDER BY timestamp",
+          "format": "time_series"}]
+      },
+      {
+        "id": 8, "type": "timeseries",
+        "title": "🗺️ Couverture — Progression",
+        "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent", "min": 0, "max": 100,
+            "color": {"mode": "fixed", "fixedColor": "blue"}
+          }
+        },
+        "targets": [{"rawSql":
+          "SELECT timestamp*1000 as time, coverage_pct as 'Couverture %' FROM robot_metrics WHERE $__timeFilter(timestamp) ORDER BY timestamp",
+          "format": "time_series"}]
+      },
+      {
+        "id": 9, "type": "timeseries",
+        "title": "🔧 Score Anomalie",
+        "gridPos": {"x": 0, "y": 12, "w": 12, "h": 6},
+        "datasource": "Robot SQLite",
+        "fieldConfig": {
+          "defaults": {
+            "min": 0, "max": 1,
+            "thresholds": {"steps": [
+              {"color": "green",  "value": 0},
+              {"color": "yellow", "value": 0.5},
+              {"color": "red",    "value": 0.75}
+            ]}
+          }
+        },
+        "targets": [{"rawSql":
+          "SELECT timestamp*1000 as time, anomaly_score as 'Anomalie' FROM maintenance_predictions WHERE $__timeFilter(timestamp) ORDER BY timestamp",
+          "format": "time_series"}]
+      },
+      {
+        "id": 10, "type": "piechart",
+        "title": "🗑️ Déchets par type",
+        "gridPos": {"x": 12, "y": 12, "w": 6, "h": 6},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT object_class as metric, COUNT(*) as value FROM waste_detections WHERE timestamp > strftime('%s','now')-86400 GROUP BY object_class",
+          "format": "table"}]
+      },
+      {
+        "id": 11, "type": "piechart",
+        "title": "♻️ Déchets par matériau",
+        "gridPos": {"x": 18, "y": 12, "w": 6, "h": 6},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT material as metric, COUNT(*) as value FROM waste_detections WHERE timestamp > strftime('%s','now')-86400 GROUP BY material",
+          "format": "table"}]
+      },
+      {
+        "id": 12, "type": "table",
+        "title": "🚨 Dernières alertes sécurité",
+        "gridPos": {"x": 0, "y": 18, "w": 12, "h": 6},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT datetime(timestamp,'unixepoch') as Heure, event_type as Événement, round(robot_x,1)||','||round(robot_y,1) as Position FROM safety_events ORDER BY timestamp DESC LIMIT 20",
+          "format": "table"}]
+      },
+      {
+        "id": 13, "type": "table",
+        "title": "🗑️ Dernières détections déchets",
+        "gridPos": {"x": 12, "y": 18, "w": 12, "h": 6},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT datetime(timestamp,'unixepoch') as Heure, object_class as Objet, material as Matériau, round(confidence*100)||'%' as Confiance, CASE is_alert WHEN 1 THEN '🚨 OUI' ELSE 'Non' END as Alerte FROM waste_detections ORDER BY timestamp DESC LIMIT 20",
+          "format": "table"}]
+      },
+      {
+        "id": 14, "type": "bargauge",
+        "title": "📊 KPIs Journaliers",
+        "gridPos": {"x": 0, "y": 24, "w": 24, "h": 6},
+        "datasource": "Robot SQLite",
+        "targets": [{"rawSql":
+          "SELECT date, missions_count as Missions, round(avg_coverage,1) as 'Couv. %', round(total_distance,1) as 'Dist. m', waste_total as Déchets, alerts_total as Alertes, round(uptime_hours,1) as 'Uptime h' FROM kpi_daily ORDER BY date DESC LIMIT 7",
+          "format": "table"}]
+      }
+    ]
+  },
+  "overwrite": true,
+  "folderId": 0
+}

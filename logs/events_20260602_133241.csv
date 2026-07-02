@@ -1,0 +1,3 @@
+timestamp_sec,event_type,value
+1780404016.477,MISSION_STATE,CLEANING
+1780404037.651,LOGGER_SHUTDOWN,4541_positions_logged

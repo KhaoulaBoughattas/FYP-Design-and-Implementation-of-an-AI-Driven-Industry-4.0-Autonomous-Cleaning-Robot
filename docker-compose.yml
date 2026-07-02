@@ -1,0 +1,106 @@
+services:
+
+  # ── ROS2 Core ────────────────────────────────────────────────
+  ros2_core:
+    build:
+      context: .
+      dockerfile: docker/ros2.Dockerfile
+    container_name: ros2_core
+    network_mode: host
+    stdin_open: true
+    tty: true
+    environment:
+      - ROS_DOMAIN_ID=0
+      - DISPLAY=${DISPLAY}
+    volumes:
+      - ./src:/ws/src
+      - ./maps:/ws/maps
+      - ./logs:/ws/logs
+      - ./ai_data:/ws/ai_data
+      # CORRIGÉ: build séparé via entrypoint, pas dans Dockerfile
+    entrypoint: >
+      bash -c "source /opt/ros/humble/setup.bash &&
+               cd /ws && colcon build --symlink-install &&
+               source install/setup.bash && bash"
+
+  # ── FastAPI Backend ──────────────────────────────────────────
+  backend:
+    build:
+      context: ./src/robot_dashboard/backend
+    container_name: robot_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ai_data:/data
+      - ./logs:/logs
+    depends_on:
+      - mqtt
+    restart: unless-stopped
+
+  # ── React Frontend ───────────────────────────────────────────
+  frontend:
+    build:
+      context: ./src/robot_dashboard/frontend
+    container_name: robot_frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+
+  # ── MQTT Broker ──────────────────────────────────────────────
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: robot_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    # CORRIGÉ: config volume pour autoriser connexions anonymes
+    volumes:
+      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    restart: unless-stopped
+
+  # ── Grafana ──────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: robot_grafana
+    # CORRIGÉ: port 3000 (pas 3001) — cohérent avec dashboard et grafana_setup.sh
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=frser-sqlite-datasource
+    volumes:
+      - grafana_storage:/var/lib/grafana
+      # Accès DB SQLite depuis container
+      - ./ai_data:/var/lib/grafana/data/robot
+    restart: unless-stopped
+
+  # ── InfluxDB ─────────────────────────────────────────────────
+  # CORRIGÉ: ajouté (manquait dans compose original)
+  influxdb:
+    image: influxdb:2.7
+    container_name: robot_influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=leoniRobot2024
+      - DOCKER_INFLUXDB_INIT_ORG=leoni
+      - DOCKER_INFLUXDB_INIT_BUCKET=robot_metrics
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=leoni_robot_token
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    restart: unless-stopped
+
+volumes:
+  grafana_storage:
+  influxdb_data:
+  mosquitto_data:
+  mosquitto_log:

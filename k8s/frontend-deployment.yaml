@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robot-frontend
+  namespace: leoni-robot
+  labels:
+    app: robot-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: robot-frontend
+  template:
+    metadata:
+      labels:
+        app: robot-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: cleaningrobot/frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5173
+          env:
+            - name: VITE_API_URL
+              value: http://backend-service:8000
+            - name: VITE_WS_URL
+              value: ws://backend-service:8000
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"

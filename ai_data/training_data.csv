@@ -1,0 +1,17 @@
+battery,speed,coverage,status
+100,0.3,95,normal
+98,0.31,96,normal
+96,0.29,94,normal
+95,0.30,93,normal
+92,0.32,92,normal
+89,0.28,90,normal
+85,0.27,88,normal
+80,0.25,85,normal
+75,0.22,80,warning
+70,0.20,75,warning
+65,0.18,70,warning
+60,0.15,65,warning
+50,0.10,50,critical
+40,0.08,40,critical
+30,0.05,30,critical
+20,0.03,20,critical

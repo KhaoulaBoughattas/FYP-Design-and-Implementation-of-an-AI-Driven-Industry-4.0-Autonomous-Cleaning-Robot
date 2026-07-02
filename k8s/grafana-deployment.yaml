@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robot-grafana
+  namespace: leoni-robot
+  labels:
+    app: robot-grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: robot-grafana
+  template:
+    metadata:
+      labels:
+        app: robot-grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:10.0.0
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: admin
+            - name: GF_INSTALL_PLUGINS
+              value: frser-sqlite-datasource
+          volumeMounts:
+            - name: grafana-storage
+              mountPath: /var/lib/grafana
+            - name: robot-data
+              mountPath: /var/lib/grafana/data/robot
+              readOnly: true
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+      volumes:
+        - name: grafana-storage
+          persistentVolumeClaim:
+            claimName: grafana-pvc
+        - name: robot-data
+          persistentVolumeClaim:
+            claimName: robot-data-pvc

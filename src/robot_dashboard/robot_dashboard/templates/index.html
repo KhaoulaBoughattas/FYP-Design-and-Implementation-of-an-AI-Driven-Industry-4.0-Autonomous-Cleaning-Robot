@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Advanced Digital Twin</title>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+    <style>
+
+        body{
+            font-family: Arial;
+            background: #111;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1{
+            color: cyan;
+        }
+
+        .container{
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .card{
+            background: #222;
+            padding: 20px;
+            margin: 10px;
+            border-radius: 10px;
+            width: 300px;
+        }
+
+        canvas{
+            background: #000;
+            border: 2px solid cyan;
+            margin-top: 20px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>Cleaning Robot Digital Twin</h1>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Position</h2>
+
+        <p>X: <span id="x">0</span></p>
+        <p>Y: <span id="y">0</span></p>
+    </div>
+
+    <div class="card">
+        <h2>Battery</h2>
+
+        <p><span id="battery">100</span>%</p>
+    </div>
+
+    <div class="card">
+        <h2>Mission</h2>
+
+        <p><span id="mission">idle</span></p>
+    </div>
+
+    <div class="card">
+        <h2>Statistics</h2>
+
+        <p>Distance:
+            <span id="distance">0</span> m
+        </p>
+
+        <p>Cleaned Area:
+            <span id="area">0</span> m²
+        </p>
+    </div>
+
+</div>
+
+<canvas id="mapCanvas"
+        width="800"
+        height="500">
+</canvas>
+
+<script>
+
+const socket = io();
+
+const canvas =
+    document.getElementById("mapCanvas");
+
+const ctx =
+    canvas.getContext("2d");
+
+socket.on("robot_state", function(data){
+
+    // =========================
+    // UPDATE TEXT DATA
+    // =========================
+
+    document.getElementById("x").innerHTML =
+        data.x.toFixed(2);
+
+    document.getElementById("y").innerHTML =
+        data.y.toFixed(2);
+
+    document.getElementById("battery").innerHTML =
+        data.battery.toFixed(1);
+
+    document.getElementById("mission").innerHTML =
+        data.mission;
+
+    document.getElementById("distance").innerHTML =
+        data.distance_traveled.toFixed(2);
+
+    document.getElementById("area").innerHTML =
+        data.cleaned_area.toFixed(2);
+
+    // =========================
+    // DRAW MAP
+    // =========================
+
+    ctx.clearRect(0, 0,
+                  canvas.width,
+                  canvas.height);
+
+    // Grid
+    ctx.strokeStyle = "#222";
+
+    for(let i=0; i<800; i+=50){
+
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 500);
+        ctx.stroke();
+    }
+
+    for(let j=0; j<500; j+=50){
+
+        ctx.beginPath();
+        ctx.moveTo(0, j);
+        ctx.lineTo(800, j);
+        ctx.stroke();
+    }
+
+    // =========================
+    // DRAW ROBOT PATH
+    // =========================
+
+    ctx.strokeStyle = "cyan";
+
+    ctx.beginPath();
+
+    for(let i=0; i<data.path.length; i++){
+
+        let px = data.path[i].x * 50 + 400;
+        let py = 250 - data.path[i].y * 50;
+
+        if(i === 0){
+
+            ctx.moveTo(px, py);
+
+        }else{
+
+            ctx.lineTo(px, py);
+        }
+    }
+
+    ctx.stroke();
+
+    // =========================
+    // DRAW ROBOT
+    // =========================
+
+    let robotX =
+        data.x * 50 + 400;
+
+    let robotY =
+        250 - data.y * 50;
+
+    ctx.fillStyle = "red";
+
+    ctx.beginPath();
+
+    ctx.arc(robotX,
+            robotY,
+            10,
+            0,
+            2 * Math.PI);
+
+    ctx.fill();
+});
+
+</script>
+
+</body>
+</html>
