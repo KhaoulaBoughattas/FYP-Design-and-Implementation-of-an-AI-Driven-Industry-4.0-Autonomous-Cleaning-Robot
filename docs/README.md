@@ -1,6 +1,4 @@
-rm /mnt/user-data/outputs/README.md
-cat > /tmp/readme_build.py << 'PYEOF'
-content = r'''<div align="center">
+<div align="center">
 
 <br/>
 
@@ -85,15 +83,6 @@ The **LEONI Menzel Hayet** plant operates across **38,040 m²** of production fl
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### 💰 Economic Impact
-
-| Metric | Value |
-|--------|-------|
-| Estimated unit cost | **~1,180 €** |
-| Commercial alternatives | 8,000 – 50,000 € |
-| Payback period (single unit) | **~2.3 months** |
-| Target fleet size (NFR6) | **9 robots** |
-| Projected annual savings (fleet) | **~54,738 €** |
 
 ---
 
@@ -568,16 +557,6 @@ kubectl get services -n leoni-robot
 # MQTT:      <node-ip>:31883
 ```
 
-### Option D — Static Demo (No backend needed)
-
-```bash
-# Physics-based simulation engine — perfect for demo video recording
-cd src/robot_dashboard/frontend
-npm install && npm run dev
-# → http://localhost:5173
-# Robot auto-starts cleaning mission 6 seconds after page load
-# Full boustrophedon path, battery discharge, waste detections — all simulated
-```
 
 ### Validation Commands
 
@@ -886,8 +865,3 @@ Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full te
 </div>
 '''
 
-with open('/mnt/user-data/outputs/README.md', 'w', encoding='utf-8') as f:
-    f.write(content)
-
-print(f"Written: {len(content.splitlines())} lines, {len(content):,} characters")
-PYEOF
