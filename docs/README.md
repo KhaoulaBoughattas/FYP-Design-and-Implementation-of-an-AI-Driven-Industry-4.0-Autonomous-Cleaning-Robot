@@ -1,4 +1,6 @@
-<div align="center">
+rm /mnt/user-data/outputs/README.md
+cat > /tmp/readme_build.py << 'PYEOF'
+content = r'''<div align="center">
 
 <br/>
 
