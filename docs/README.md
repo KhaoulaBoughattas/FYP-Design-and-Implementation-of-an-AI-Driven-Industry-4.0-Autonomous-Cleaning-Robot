@@ -1,4 +1,4 @@
-content = r'''<div align="center">
+<div align="center">
 
 <br/>
 
